@@ -100,7 +100,7 @@ function expectFromDemo(demo: any): Expectation {
       exp.enums.set(vt.name, { literals: vt.literals ?? [], origin: `ValueType "${vt.name}" (kategorial)` });
     } else if (vt.kind === "nonCategorical") {
       nonCategorical.add(vt.name);
-      entityOf(exp, vt.name, `ValueType "${vt.name}" (nicht-kategorial)`);
+      entityOf(exp, vt.name, `ValueType "${vt.name}" (non-categorical)`);
     } else if (vt.kind === "associationClass") {
       const e = entityOf(exp, vt.name, `ValueType "${vt.name}" (AssociationClass)`);
       for (const a of vt.attributes ?? []) {
@@ -122,13 +122,13 @@ function expectFromDemo(demo: any): Expectation {
 
     for (const a of et.attributes ?? []) {
       if (a.derivationRule) {
-        add("NOTMAPPED", "A4/B3", `abgeleitetes Attribut "${et.name}.${a.name}" bleibt in Mendix aus - kein OCL-Aequivalent (Regel: ${a.derivationRule})`);
+        add("NOTMAPPED", "A4/B3", `derived attribute "${et.name}.${a.name}" is omitted in Mendix - no OCL equivalent (rule: ${a.derivationRule})`);
         continue;
       }
       if (nonCategorical.has(a.valueType)) {
         exp.assocs.set(`${et.name}_${a.name}`, {
           parent: et.name, child: a.valueType,
-          origin: `Attribut "${et.name}.${a.name}" vom Typ "${a.valueType}"`, rule: "A2/B5",
+          origin: `attribute "${et.name}.${a.name}" of type "${a.valueType}"`, rule: "A2/B5",
         });
         continue;
       }
@@ -159,13 +159,13 @@ function expectFromDemo(demo: any): Expectation {
     const [r0, r1] = ft.roles;
     const isMany = (r: any) => r.upper === "*" || (typeof r.upper === "number" && r.upper > 1);
     if (isMany(r0) && isMany(r1)) {
-      add("WRONG", "A12/B9", `FactType "${ft.name}" ist n:m (beide Rollen upper="*") - Mendix kann das nur als gerichtete Reference abbilden, eine Seite verliert ihre Multiplizitaet`);
+      add("WRONG", "A12/B9", `FactType "${ft.name}" is n:m (both roles upper="*") - Mendix can only represent this as a directed Reference, one side loses its multiplicity`);
     }
     const manyRole = isMany(r0) ? r0 : r1;
     const oneRole  = isMany(r0) ? r1 : r0;
     exp.assocs.set(ft.name, {
       parent: manyRole.entityType, child: oneRole.entityType,
-      origin: `FactType "${ft.name}" (Rolle "${manyRole.name}" ist die Viele-Seite)`,
+      origin: `FactType "${ft.name}" (role "${manyRole.name}" is the many-side)`,
       rule: ft.isAggregation ? "A11/B9" : "A12/B9",
     });
 
@@ -182,7 +182,7 @@ function expectFromDemo(demo: any): Expectation {
     // B11/B12: one workflow per orthogonal region, B15: the corresponding Set microflow
     exp.behaviour.push({
       artefacts: [`WF_${ev.entityType}_${ev.name}`, `Set${ev.entityType}_${ev.name}`],
-      origin: `EventType "${ev.name}" auf "${ev.entityType}"`,
+      origin: `EventType "${ev.name}" on "${ev.entityType}"`,
     });
   }
 
@@ -203,7 +203,7 @@ function expectFromMerode(merode: any): Expectation {
       exp.enums.set(dt.name, { literals: dt.literals ?? [], origin: `DomainType "${dt.name}" (kategorial)` });
     } else {
       nonCategorical.add(dt.name);
-      entityOf(exp, dt.name, `DomainType "${dt.name}" (nicht-kategorial)`);
+      entityOf(exp, dt.name, `DomainType "${dt.name}" (non-categorical)`);
     }
   }
 
@@ -216,7 +216,7 @@ function expectFromMerode(merode: any): Expectation {
       if (nonCategorical.has(a.type)) {
         exp.assocs.set(`${ot.name}_${a.name}`, {
           parent: ot.name, child: a.type,
-          origin: `Attribut "${ot.name}.${a.name}" vom Typ "${a.type}"`, rule: "M3/B5",
+          origin: `attribute "${ot.name}.${a.name}" of type "${a.type}"`, rule: "M3/B5",
         });
         continue;
       }
@@ -244,7 +244,7 @@ function expectFromMerode(merode: any): Expectation {
       bet.role === "C" ? `Create_${bet.objectType}` :          // M6
       bet.role === "E" ? `End_${bet.objectType}`    :          // M8
                          `Set_${bet.objectType}_${bet.name}`;  // M7/B15
-    exp.behaviour.push({ artefacts: [artefact], origin: `BusinessEventType "${bet.name}" (Rolle ${bet.role}) auf "${bet.objectType}"` });
+    exp.behaviour.push({ artefacts: [artefact], origin: `BusinessEventType "${bet.name}" (role ${bet.role}) on "${bet.objectType}"` });
   }
 
   return exp;
@@ -262,62 +262,62 @@ function compare(exp: Expectation, dump: any): void {
   // Entities + attributes
   for (const [name, e] of exp.entities) {
     const mx = mxEntities.get(name);
-    if (!mx) { add("MISSING", "B2/B5", `${e.origin} hat keine Mendix-Entity "${name}"`); continue; }
+    if (!mx) { add("MISSING", "B2/B5", `${e.origin} has no Mendix entity "${name}"`); continue; }
     ok();
 
     const mxAttrs = new Map<string, any>(mx.attributes.map((a: any) => [a.name, a]));
     for (const [attrName, want] of e.attributes) {
       const actual = mxAttrs.get(attrName);
-      if (actual === undefined) { add("MISSING", "B3/B13", `Entity "${name}": Attribut "${attrName}" fehlt (erwartet ${want.type})`); continue; }
-      if (actual.type !== want.type) { add("WRONG", "B3/B13", `Entity "${name}.${attrName}": Typ ist ${actual.type}, erwartet ${want.type}`); continue; }
+      if (actual === undefined) { add("MISSING", "B3/B13", `Entity "${name}": attribute "${attrName}" is missing (expected ${want.type})`); continue; }
+      if (actual.type !== want.type) { add("WRONG", "B3/B13", `Entity "${name}.${attrName}": type is ${actual.type}, expected ${want.type}`); continue; }
       if (want.def !== undefined && actual.defaultValue !== want.def) {
-        add("WRONG", "A6/B3", `Entity "${name}.${attrName}": Vorgabewert ist ${actual.defaultValue ?? "keiner"}, erwartet ${want.def}`);
+        add("WRONG", "A6/B3", `Entity "${name}.${attrName}": default value is ${actual.defaultValue ?? "none"}, expected ${want.def}`);
         continue;
       }
       ok();
     }
     for (const attrName of mxAttrs.keys()) {
-      if (!e.attributes.has(attrName)) add("EXTRA", "B3", `Entity "${name}": Attribut "${attrName}" hat keinen Ursprung im Eingabemodell`);
+      if (!e.attributes.has(attrName)) add("EXTRA", "B3", `Entity "${name}": attribute "${attrName}" has no origin in the input model`);
     }
   }
   for (const name of mxEntities.keys()) {
-    if (!exp.entities.has(name)) add("EXTRA", "B2", `Mendix-Entity "${name}" hat keinen Ursprung im Eingabemodell`);
+    if (!exp.entities.has(name)) add("EXTRA", "B2", `Mendix entity "${name}" has no origin in the input model`);
   }
 
   // Enumerations
   for (const [name, en] of exp.enums) {
     const mx = mxEnums.get(name);
-    if (!mx) { add("MISSING", "B4/B13", `${en.origin} hat keine Enumeration "${name}"`); continue; }
+    if (!mx) { add("MISSING", "B4/B13", `${en.origin} has no enumeration "${name}"`); continue; }
     if (!sameLiterals(en.literals, mx.literals)) {
-      add("WRONG", "B4/B13", `Enumeration "${name}": Literale [${mx.literals.join(", ")}], erwartet [${en.literals.join(", ")}]`);
+      add("WRONG", "B4/B13", `Enumeration "${name}": literals [${mx.literals.join(", ")}], expected [${en.literals.join(", ")}]`);
       continue;
     }
     ok();
   }
   for (const name of mxEnums.keys()) {
-    if (!exp.enums.has(name)) add("EXTRA", "B4", `Mendix-Enumeration "${name}" hat keinen Ursprung im Eingabemodell`);
+    if (!exp.enums.has(name)) add("EXTRA", "B4", `Mendix enumeration "${name}" has no origin in the input model`);
   }
 
   // Associations including direction
   for (const [name, a] of exp.assocs) {
     const mx = mxAssocs.get(name);
-    if (!mx) { add("MISSING", a.rule, `${a.origin} hat keine Assoziation "${name}"`); continue; }
+    if (!mx) { add("MISSING", a.rule, `${a.origin} has no association "${name}"`); continue; }
     if (mx.parent !== a.parent || mx.child !== a.child) {
       const flipped = mx.parent === a.child && mx.child === a.parent;
       add("WRONG", a.rule,
-        `Assoziation "${name}": Richtung ist ${mx.parent}(*) -> ${mx.child}(1), erwartet ${a.parent}(*) -> ${a.child}(1)` +
-        (flipped ? " - die Seiten sind vertauscht, der Fremdschluessel liegt auf der falschen Entity" : "") +
+        `Association "${name}": direction is ${mx.parent}(*) -> ${mx.child}(1), expected ${a.parent}(*) -> ${a.child}(1)` +
+        (flipped ? " - the sides are swapped, the foreign key is on the wrong entity" : "") +
         ` [${a.origin}]`);
       continue;
     }
     if (mx.type !== "Reference") {
-      add("WRONG", a.rule, `Assoziation "${name}": Typ ist ${mx.type}, erwartet Reference (Eins-zu-viele)`);
+      add("WRONG", a.rule, `Association "${name}": type is ${mx.type}, expected Reference (one-to-many)`);
       continue;
     }
     ok();
   }
   for (const name of mxAssocs.keys()) {
-    if (!exp.assocs.has(name)) add("EXTRA", "B9", `Mendix-Assoziation "${name}" hat keinen Ursprung im Eingabemodell`);
+    if (!exp.assocs.has(name)) add("EXTRA", "B9", `Mendix association "${name}" has no origin in the input model`);
   }
 
   // Generalizations
@@ -325,24 +325,24 @@ function compare(exp: Expectation, dump: any): void {
     const mx = mxEntities.get(child);
     if (!mx) continue;
     if (mx.generalization !== parent) {
-      add("WRONG", "A10/B10", `Entity "${child}": Generalisierung ist ${mx.generalization ?? "keine"}, erwartet "${parent}"`);
+      add("WRONG", "A10/B10", `Entity "${child}": generalization is ${mx.generalization ?? "none"}, expected "${parent}"`);
       continue;
     }
     ok();
   }
   for (const e of dump.entities) {
     if (e.generalization && exp.generalizations.get(e.name) !== e.generalization) {
-      add("EXTRA", "B10", `Entity "${e.name}" erbt von "${e.generalization}", das Eingabemodell sieht das nicht vor`);
+      add("EXTRA", "B10", `Entity "${e.name}" inherits from "${e.generalization}", which the input model does not specify`);
     }
   }
 
   // Pages
   for (const page of exp.pages) {
-    if (!mxPages.has(page)) { add("MISSING", "B14", `Page "${page}" fehlt`); continue; }
+    if (!mxPages.has(page)) { add("MISSING", "B14", `Page "${page}" is missing`); continue; }
     ok();
   }
   for (const page of mxPages) {
-    if (!exp.pages.has(page)) add("EXTRA", "B14", `Mendix-Page "${page}" hat keinen Ursprung im Eingabemodell`);
+    if (!exp.pages.has(page)) add("EXTRA", "B14", `Mendix page "${page}" has no origin in the input model`);
   }
 
   // Behaviour
@@ -350,7 +350,7 @@ function compare(exp: Expectation, dump: any): void {
   for (const b of exp.behaviour) {
     const missing = b.artefacts.filter(a => !behaviourSet.has(a));
     if (missing.length > 0) {
-      add("MISSING", "B11/B12/B15/B16", `${b.origin}: ${missing.map(f => `"${f}"`).join(" und ")} fehlt`);
+      add("MISSING", "B11/B12/B15/B16", `${b.origin}: ${missing.map(f => `"${f}"`).join(" and ")} missing`);
       continue;
     }
     ok();
@@ -362,7 +362,7 @@ function compare(exp: Expectation, dump: any): void {
 function main(): void {
   const base = process.argv[2];
   if (!base) {
-    console.error("Aufruf: npx ts-node tests/check-mendix-against-input.ts <basisname>");
+    console.error("Usage: npx ts-node tests/check-mendix-against-input.ts <basename>");
     process.exit(2);
   }
 
@@ -372,18 +372,18 @@ function main(): void {
     : path.resolve(__dirname, `../../thesis-notes/EVAL/Eval_new/${base}.mendix.json`);
 
   for (const f of [inputFile, dumpFile]) {
-    if (!fs.existsSync(f)) { console.error(`Datei nicht gefunden: ${f}`); process.exit(2); }
+    if (!fs.existsSync(f)) { console.error(`File not found: ${f}`); process.exit(2); }
   }
 
   const input = JSON.parse(fs.readFileSync(inputFile, "utf-8"));
   const dump  = JSON.parse(fs.readFileSync(dumpFile, "utf-8"));
 
   const language = input.entityTypes ? "DEMO" : input.objectTypes ? "MERODE" : null;
-  if (!language) { console.error("Eingabemodell ist weder DEMO noch MERODE"); process.exit(2); }
+  if (!language) { console.error("Input model is neither DEMO nor MERODE"); process.exit(2); }
 
-  console.log(`[check] Eingabe : ${inputFile}`);
+  console.log(`[check] Input   : ${inputFile}`);
   console.log(`[check] Mendix  : ${dumpFile}`);
-  console.log(`[check] Sprache : ${language}\n`);
+  console.log(`[check] Language: ${language}\n`);
 
   const exp = language === "DEMO" ? expectFromDemo(input) : expectFromMerode(input);
   compare(exp, dump);
@@ -399,9 +399,9 @@ function main(): void {
 
   const errors = findings.filter(f => f.kind !== "NOTMAPPED").length;
   const notMapped = findings.filter(f => f.kind === "NOTMAPPED").length;
-  console.log(`[check] ${checks} Pruefungen bestanden, ${errors} Abweichung(en), ${notMapped} begruendete Auslassung(en)`);
+  console.log(`[check] ${checks} checks passed, ${errors} deviation(s), ${notMapped} justified omission(s)`);
   if (errors > 0) process.exit(1);
-  console.log("[check] das Mendix-Modell deckt sich vollstaendig mit dem Eingabemodell");
+  console.log("[check] the Mendix model fully matches the input model");
 }
 
 main();

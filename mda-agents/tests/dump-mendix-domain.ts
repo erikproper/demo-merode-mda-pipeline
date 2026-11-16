@@ -152,7 +152,7 @@ async function main(): Promise<void> {
   const attributeCount = dump.entities.reduce((n, e) => n + e.attributes.length, 0);
   const result = {
     readAt: new Date().toISOString(),
-    appId: mendixConfig.appId,
+    appId: "00000000-0000-0000-0000-000000000000", // redacted: the real App ID must not end up in versioned files
     branch: mendixConfig.branch,
     module: mendixConfig.moduleName,
     deep,

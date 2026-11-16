@@ -91,9 +91,6 @@ services:
       context: ./mda-agents
       dockerfile: Dockerfile
     container_name: mda-mendix-agent
-    dns:
-      - 1.1.1.1
-      - 8.8.8.8
     command: node dist/pim-to-mendix-agent.js
     environment:
       MQTT_BROKER: mqtt-broker
@@ -104,7 +101,8 @@ services:
       BUS_ENVIRONMENT_ID: dev
       BUS_AGENT_ID: pim-to-mendix-agent
     env_file:
-      - ./mda-agents/.env
+      - path: ./mda-agents/.env
+        required: false
     depends_on:
       mqtt-broker:
         condition: service_healthy
@@ -132,29 +130,6 @@ services:
       mqtt-broker:
         condition: service_healthy
     restart: unless-stopped
-    networks:
-      - mda-bus
-
-  # Usage: docker compose --profile publisher run --rm demo-publisher
-  demo-publisher:
-    build:
-      context: ./mda-agents
-      dockerfile: Dockerfile
-    container_name: mda-demo-publisher
-    command: node dist/demo-publisher.js
-    profiles:
-      - publisher
-    environment:
-      MQTT_BROKER: mqtt-broker
-      MQTT_PORT: "1883"
-      MQTT_USER: admin
-      MQTT_PASSWORD: admin
-      BUS_PREFIX: big
-      BUS_ENVIRONMENT_ID: dev
-      BUS_AGENT_ID: demo-publisher
-    depends_on:
-      mqtt-broker:
-        condition: service_healthy
     networks:
       - mda-bus
 

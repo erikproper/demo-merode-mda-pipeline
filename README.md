@@ -1,283 +1,166 @@
-# Modelling Bus: An agent-based MDA pipeline
+# Modelling Bus
 
-Prototype for the Master's thesis _Modelling Bus_ (Business Informatics, Vienna University of Technology).
-Supervisor: Univ.Prof. Henderik A. Proper.
+An agent-based MDA pipeline that transforms enterprise models from two different modelling languages into executable software artefacts: DEMO Fact Models and MERODE Domain Models are converted via a common Platform Independent Model into a Mendix application and into PostgreSQL DDL.
 
-This repository contains the executable implementation and all
-evaluation artefacts referred to in the thesis.
+The pipeline consists of independent agents that communicate exclusively via a message bus. None of the agents is aware of the others. Support for a new source language is achieved by adding an agent, not by modifying existing agents.
 
-The pipeline transforms enterprise models from two different
-modelling languages via a common, schema-validated
-intermediate layer into two different target platforms. The agents run
-in a decoupled manner and communicate exclusively via a message bus.
+## 1. Paper
 
-```
-DEMO Fact Model (CIM)  --->  demo-to-pim-agent    (Rules A1-A12)  --+
-                                                                      |
-MERODE Domain Model (CIM) -> merode-to-pim-agent  (Rules M1-M9)   --+--> pimUML (PIM)
-                                                                      |
-                                                                      +--> pim-to-mendix-agent (Rules B1-B16) --> Mendix App (PSM)
-                                                                      +--> pim-to-sql-agent    (Rules S1-S12) --> PostgreSQL DDL (PSM)
-```
+This repository contains the artefact for:
 
-Communication takes place via MQTT. Each agent has its own topic namespace
-following the pattern `{prefix}/bus-version-1.0/{environmentID}/{agentID}/{path}`.
-Models are published as _retained messages_ so that agents started later
-can still access the last known state.
+> (Citation to follow)
 
-A running instance can be accessed at `https://mda.tlolab.com`.
+## 2. Transformation Chain
 
----
-
-## Repository structure
+The pipeline follows the MDA abstraction levels:
 
 ```
-.
-+-- mda-agents/              # The implementation (TypeScript). Custom code.
-|   +-- bus-client.ts        #   MQTT client, mirrors layers 1-3 of the Go bus
-|   +-- agent-utils.ts       #   Bus configuration, Ajv validation, meta-extraction
-|   +-- demo-to-pim-agent.ts #   DEMO Fact Model  -> pimUML   (A1-A12)
-|   +-- merode-to-pim-agent.ts #  MERODE Domain Model -> pimUML (M1-M9)
-|   +-- pim-to-mendix-agent.ts #  pimUML -> Mendix App        (B1-B16)
-|   +-- pim-to-sql-agent.ts  #   pimUML -> PostgreSQL DDL     (S1-S12)
-|   +-- api-server.ts        #   HTTP endpoints: POST /api/model, GET /health
-|   +-- schemas/             #   JSON Schema (Draft-07) for CIM and PIM
-|   +-- tests/               #   Offline tests and verification scripts
-|   +-- README.md            #   Details on agents, topics and execution
-|
-+-- thesis-notes/            # Documentation of the thesis. Original text.
-|   +-- ARCHITECTURE.md      #   Architecture and design layers
-|   +-- REQUIREMENTS.md      #   AR/PR/QR requirements and RQ1-RQ4
-|   +-- MAPPING_NOTES.md     #   All transformation rules A/M/B/S with references
-|   +-- MerodeMappingRules.md #  MERODE rules M1-M9 in detail
-|   +-- SqlMappingRules.md   #   SQL rules S1-S12 in detail
-|   +-- DESIGN_DECISIONS.md  #   Design decisions DD1-DD13
-|   +-- EXTENSIBILITY_EVIDENCE.md # Evidence of extensibility
-|   +-- LIMITATIONS.md       #   Known limitations of the prototype
-|   +-- PROTOTYPE_TODOS.md   #   Outstanding issues and thesis decisions
-|   +-- EVAL/                #   GENERATED artefacts, see section below
-|
-+-- thesis-context/          # Source material and preliminary work. Some of it from external sources.
-+-- big-modelling-bus.go.v1/ # Reference implementation in Go. External code.
-+-- docker-compose.yml       # Broker and all agents as services
-+-- deploy.sh                # Manual deployment to the Raspberry Pi
-+-- cloudflare-tunnel.md     # Setting up the public endpoint
-+-- Architecture.pdf         # Architecture diagram of the pipeline
+CIM                         PIM                PSM
+DEMO Fact Model      -->                -->    Mendix App (Platform SDK)
+MERODE Domain Model  -->    pimUML      -->    PostgreSQL DDL
 ```
 
----
+The Platform Independent Model is pimUML, a subset of UML comprising classes, associations, generalizations, enumerations and state machines. Both source languages are mapped to the same pimUML. All downstream agents operate exclusively on pimUML and are therefore independent of the source language.
 
-## Generated and versioned artefacts
+Each transformation is defined by a formal set of rules:
 
-**Important for traceability:** The folder `thesis-notes/EVAL/`
-(approx. 640 KB, 25 files) does not contain any handwritten documents,
-but rather **outputs from the pipeline**. These files have been deliberately
-checked in so that the figures in the thesis remain verifiable without having to run the pipeline
-yourself. They are regenerated with every run.
+| Rule set | Transformation                | Number | Documented in                        |
+| -------- | ----------------------------- | ------ | ------------------------------------ |
+| A1-A12   | DEMO Fact Model to pimUML     | 12     | `thesis-notes/MAPPING_NOTES.md`      |
+| M1-M9    | MERODE Domain Model to pimUML | 9      | `thesis-notes/MerodeMappingRules.md` |
+| B1-B16   | pimUML to Mendix              | 16     | `thesis-notes/MAPPING_NOTES.md`      |
+| S1-S12   | pimUML to PostgreSQL DDL      | 12     | `thesis-notes/SqlMappingRules.md`    |
 
-| Path                                       | Content                                           | Source      |
-| ------------------------------------------ | ------------------------------------------------- | ----------- |
-| `thesis-notes/EVAL/FRAMEWORK.md`           | Evaluation framework, measurement tables, results | handwritten |
-| `thesis-notes/EVAL/*-pim-output.json`      | pimUML models of the four test cases              | generated   |
-| `thesis-notes/EVAL/Eval_new/*-pim.json`    | pimUML models, second measurement run             | generated   |
-| `thesis-notes/EVAL/Eval_new/*.mendix.json` | Target state read back from Mendix                | generated   |
-| `thesis-notes/EVAL/Eval_new/*.sql`         | PostgreSQL DDL for the four test cases            | generated   |
-| `thesis-notes/EVAL/Eval_new/*.log`         | Agent logs of the live run, cumulative            | generated   |
+Each agent writes a trace entry to its output for every rule that is applied. This means that every element generated can be traced back to a source element and the rule responsible for it. Source elements that are deliberately not mapped are marked as `NotMapped` rather than being silently discarded.
 
-By contrast, `mda-agents/output/*.sql`,
-`mda-agents/tests/rent-a-car-pim.json` and
-`mda-agents/tests/rent-a-car-pim-from-bus.json` are not version-controlled. These are created anew during
-a local run and are excluded in `.gitignore`.
+## 3. Architecture
 
----
+All agents run as Docker containers and communicate via an MQTT message bus (Eclipse Mosquitto 2). There are no direct calls between agents and no shared database.
 
-## Prerequisites
+| Component                | Role                                                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api-server.ts`          | HTTP inbound: checks only the `X-Input-Format` header and the `name` field, then publishes the CIM; schema validation takes place in the agents |
+| `demo-to-pim-agent.ts`   | DEMO Fact Model to pimUML (rules A1-A12)                                                                                                        |
+| `merode-to-pim-agent.ts` | MERODE domain model to pimUML (rules M1-M9)                                                                                                     |
+| `pim-to-mendix-agent.ts` | pimUML to Mendix via the Mendix Platform SDK (B1-B16)                                                                                           |
+| `pim-to-sql-agent.ts`    | pimUML to PostgreSQL DDL (Rules S1-S12)                                                                                                         |
+| `bus-client.ts`          | shared bus access, topic structure, retained messages                                                                                           |
 
-| Tool                | Version     | Check with         |
-| ------------------- | ----------- | ------------------ |
-| Node.js             | 18 or later | `node --version`   |
-| npm                 | 9 or later  | `npm --version`    |
-| Docker with Compose | 24 or later | `docker --version` |
+Models are published as retained messages. An agent that starts later thereby receives the current model without the need for a new trigger.
 
-For the Mendix path, access to the Mendix platform is also
-required. The access details should be stored in a local file
-`mda-agents/.env`, which is deliberately not version-controlled. Use
-`mda-agents/.env.example` as a template:
+Two topics form the backbone of the pipeline:
+
+- `model.cim.raw` - the incoming source model
+- `model.pim.created` - the generated pimUML
+
+Detailed description, including a deployment diagram:
+`thesis-notes/ARCHITECTURE.md`.
+
+## 4. Quick Start
+
+### Running locally instead of on a public instance
+
+In the paper, the pipeline runs as a Docker Compose deployment on a Raspberry Pi. This instance is deliberately not accessible publicly and is not shared with third parties. The repository therefore does not contain any hostnames, IP addresses or login details.
+
+Instead, the entire pipeline can be reproduced locally using Docker Compose. The broker, `api-server` and all agents then run on your own computer; an external server is not required. The only exception is the `pim-to-mendix-agent`: it requires its own Mendix app and its own credentials (see Section 5). Without Mendix, the SQL output can be reproduced in full and compared with the raw data in `thesis-notes/EVAL/Eval_new/`.
+
+Note: When running locally, in addition to the `api-server` (port 3001), the broker ports 1883 and 9001 are also open on the host. The broker accepts anonymous connections. The stack should therefore only be run on a trusted network.
+
+### Start
+
+Docker with Docker Compose is required. The Mendix agent has been deliberately omitted here as it requires login credentials (see Section 5).
 
 ```bash
-cp mda-agents/.env.example mda-agents/.env
-```
-
-You will need a Personal Access Token with the scope
-`mx:modelrepository:repo:write` and the app UUID from the Mendix Developer
-Portal. Without these values, all other agents will continue to run; only the
-Mendix path will remain inactive.
-
----
-
-## Quick start
-
-```bash
-git clone <repository-url> mda-master-thesis-workspace
-cd mda-master-thesis-workspace
-cd mda-agents && npm install && cd ..
-docker compose up -d
-```
-
-This starts six services: the MQTT broker (`eclipse-mosquitto:2`, ports
-1883 and 9001), the HTTP entry point `api-server` on port 3001, and the four
-transformation agents. A seventh service, the `demo-publisher`, is located in
-its own Compose profile and is only started when required.
-
-Check whether the pipeline is ready:
-
-```bash
+docker compose up -d --build mqtt-broker api-server transformer-agent merode-agent sql-agent
 curl -s http://localhost:3001/health
 ```
 
 Expected response:
 
-```json
-{"status":"ok","service":"api-server","broker":"mqtt-broker:1883"}
+```
+{"status":"ok","broker":"mqtt-broker:1883"}
 ```
 
----
-
-## Running the pipeline
-
-### Option A: via the HTTP interface
-
-The input format is selected via the `X-Input-Format` header. The
-`api-server` validates the model against the relevant JSON schema and
-publishes it to the bus. From there, everything continues to run in an event-driven manner.
+Send a DEMO model through the pipeline:
 
 ```bash
 curl -X POST http://localhost:3001/api/model \
-     -H "Content-Type: application/json" \
-     -H "X-Input-Format: demo" \
-     -d @mda-agents/tests/rent-a-car-demo.json
+  -H "Content-Type: application/json" \
+  -H "X-Input-Format: demo" \
+  -d @mda-agents/tests/rent-a-car-demo.json
 ```
 
-For the MERODE path, use the following:
+Sending a MERODE model through the pipeline:
 
 ```bash
 curl -X POST http://localhost:3001/api/model \
-     -H "Content-Type: application/json" \
-     -H "X-Input-Format: merode" \
-     -d @mda-agents/tests/rent-a-car-merode.json
+  -H "Content-Type: application/json" \
+  -H "X-Input-Format: merode" \
+  -d @mda-agents/tests/rent-a-car-merode.json
 ```
 
-You can monitor the progress in the logs:
+The `X-Input-Format` header determines which agent processes the model. The generated DDL is then stored in `mda-agents/output/`.
+
+Monitor logs and stop the pipeline:
 
 ```bash
-docker compose logs -f
+docker compose logs -f sql-agent
+docker compose down
 ```
 
-### Option B: locally without a container
+## 5. Mendix Configuration
 
-Each agent can be started individually. To do this, the broker must be running.
+The `pim-to-mendix-agent` agent writes to a live Mendix app via the Mendix Platform SDK and requires access credentials to do so. The template is `mda-agents/.env.example`:
 
 ```bash
-cd mda-agents
-npm run broker:up            # starts the services via Compose
-npm run demo-to-pim-agent    # in a separate terminal
-npm run pim-to-sql-agent     # in a separate terminal
-npm run demo-publisher       # triggers a run
+cp mda-agents/.env.example mda-agents/.env
 ```
 
-The MERODE agent does not yet have its own npm script and is called directly
-as follows:
+A Personal Access Token with the scope `mx:modelrepository:repo:write` and the App ID of the target app are required. The target module must already exist within the app. Without this file, the Mendix agent will not start. All other agents are unaffected by this.
 
-```bash
-npx ts-node -r dotenv/config merode-to-pim-agent.ts
+## 6. Evaluation
+
+The evaluation is located in `thesis-notes/EVAL/`. The key file is `thesis-notes/EVAL/FRAMEWORK.md`: here, each individual rule is tested against four test units and documented for each statement.
+
+The four test units consist of two car-hire models per language: one model that ensures rule coverage and a second, scenario-based model that was developed independently and is therefore not optimized for rule coverage.
+
+The `thesis-notes/EVAL/Eval_new/` directory contains the raw data from a complete end-to-end run, with three files for each test unit:
+
+| File            | Content                                            |
+| --------------- | -------------------------------------------------- |
+| `*-pim.json`    | the generated pimUML, read from the Retained Topic |
+| `*.mendix.json` | dump of the generated Mendix model                 |
+| `*_pim_uml.sql` | the generated PostgreSQL DDL                       |
+
+Further documents:
+
+| File                                     | Content                              |
+| ---------------------------------------- | ------------------------------------ |
+| `thesis-notes/REQUIREMENTS.md`           | Requirements and quality criteria    |
+| `thesis-notes/DESIGN_DECISIONS.md`       | Design decisions with justifications |
+| `thesis-notes/LIMITATIONS.md`            | Known limitations of the prototype   |
+| `thesis-notes/EXTENSIBILITY_EVIDENCE.md` | Evidence of extensibility            |
+
+## 7. Repository Structure
+
+```
+mda-agents/                 Prototype: agents, API server, bus client
+  schemas/                  JSON schemas for DEMO, MERODE and pimUML
+  tests/                    Input models and verification scripts
+  output/                   Generated DDL (not versioned)
+thesis-notes/               Rule sets, architecture, design decisions
+  EVAL/                     Evaluation including raw data from the run
+docker-compose.yml          Deployment of all agents
 ```
 
-### Option C: offline tests without a broker
+## 8. Tests
 
-```bash
-cd mda-agents
-npm run test:transform
-```
+The verification scripts in `mda-agents/tests/` check the generated artefacts against the respective input model, not against a stored reference output. As a result, they fail if a rule is applied incorrectly and not merely if a format changes. Details and the current status of the fixtures: `mda-agents/tests/README.md`.
 
-These tests are hand-written partial reimplementations of the transformation logic
-and are no substitute for a complete run via the bus. Further details
-can be found in `mda-agents/tests/README.md`.
+## 9. License and Attribution
 
----
+This repository is licensed under the MIT License, see `LICENSE`.
 
-## Verifying the evaluation figures
+The pimUML metamodel and the mapping specifications for the DEMO path build upon the work of Bzowski. The contribution of this repository is the extension to MERODE, the agent-based pipeline architecture and the SQL path. The precise scope is documented in `thesis-notes/DESIGN_DECISIONS.md`.
 
-The artefact figures in `thesis-notes/EVAL/FRAMEWORK.md` do not originate from
-the log of the generating agent. They are verified independently: one
-script retrieves the target state from the Mendix Team Server, whilst a
-second compares it with the input model - that is, with the start of the
-chain, rather than with the PIM.
-
-```bash
-cd mda-agents
-npx ts-node tests/check-mendix-against-input.ts rent-a-car-case-merode
-```
-
-The comparison runs offline against the checked-in dumps located at
-`thesis-notes/EVAL/Eval_new/`. The script checks entities, attributes (including
-type and default value), enumerations (including literals), associations
-(including their direction), generalizations, pages and
-behaviour artefacts. In addition, the script reports Mendix artefacts that
-do not originate from the input model.
-
-You can generate a fresh dump using:
-
-```bash
-npx ts-node -r dotenv/config tests/dump-mendix-domain.ts rent-a-car-demo
-```
-
----
-
-## Deployment
-
-The public instance runs on a Raspberry Pi. Two methods are
-set up:
-
-- **Automatic:** `.github/workflows/deploy-pi.yml` deploys on every push
-  to `main`. For this, a self-hosted GitHub Actions Runner runs on the
-  Pi, which fetches the jobs. This means no external port needs to be open.
-- **Manual:** `./deploy.sh` fetches the latest state, checks the `.env` file,
-  rebuilds the images and, finally, verifies the health endpoint.
-
-The public endpoint `mda.tlolab.com` is served via a Cloudflare
-tunnel. The setup is described in `cloudflare-tunnel.md`.
-
----
-
-## Third-party code and source material
-
-In addition to the author's own code, this repository also contains third-party material. This is
-part of the research process and is therefore retained.
-
-**`big-modelling-bus.go.v1/`** is the reference implementation of the BIG
-Modelling Bus in Go, module `github.com/erikproper/big-modelling-bus.go.v1`.
-Author according to the file headers: Henderik A. Proper, TU Wien. This code is
-**not** executed at runtime and is not referenced by any agent. It
-served as a template: `mda-agents/bus-client.ts` mirrors its layers 1 to 3
-in TypeScript, including the topic pattern. Details can be found in
-`big-modelling-bus.go.v1/ATTRIBUTION.md`.
-
-**`thesis-context/`** contains source material for the thesis: the author's own
-proposal, model exports and specialist literature. The third-party
-publications contained therein are subject to the copyright of their respective publishers and
-are included solely as a basis for the work.
-
----
-
-## Documentation and classification
-
-The introduction to the rule sets is `thesis-notes/MAPPING_NOTES.md`. There,
-all four rule sets are compiled with references to the literature and
-compared across languages.
-
-The limitations of the prototype are documented in `thesis-notes/LIMITATIONS.md`
-and the reasons for them are also explained there. In particular, the prototype is a
-feasibility study carried out as part of a Master's thesis and is not a production-ready
-tool. Elements that have been deliberately omitted - such as derived attributes
-without an OCL equivalent - are marked as justified omissions and
-are reported separately by the verification scripts.
+DEMO (Design and Engineering Methodology for Organizations) and MERODE (Model-driven, Existence-dependency Relation, Object-oriented DEvelopment) are established enterprise modelling methods. This repository implements transformations for both, but is not an official artefact of the respective methods.

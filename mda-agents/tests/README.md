@@ -11,27 +11,27 @@ but has a known discrepancy with `markInvoicePaid` (is incorrectly rendered as
 a self-transition instead of a regular transition). Both scripts are intended as a quick
 smoke test, not as proof of production logic - the authoritative proof is the
 full bus run (`mda-agents/README.md`, Option B) or a run against the live pipeline.
-See `thesis-notes/PROTOTYPE_TODOS.md` for the current status of this limitation.
+This limitation has deliberately not been rectified, as both scripts are intended solely as smoke tests and are not included in the evaluation.
 
 ## Files
 
-| File                            | Description                                                                                                                                                                                                                                                      |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rent-a-car-demo.json`          | **Input** - valid DEMO Fact Model (Rent-A-Car use case)                                                                                                                                                                                                          |
-| `rent-a-car-merode.json`        | **Input** - valid MERODE Domain Model (Rent-A-Car use case)                                                                                                                                                                                                      |
-| `rent-a-car-case-demo.json`     | **Input** - scenario-based DEMO Fact Model based on Bzowski's Rent-A-Car Fact Model (second analysis unit, no rule coverage)                                                                                                                                     |
-| `rent-a-car-case-merode.json`   | **Input** - MERODE counterpart to the scenario-based DEMO model                                                                                                                                                                                                  |
-| `test-transform.ts`             | **Offline smoke test** - Subset A3/A5/A12 without MQTT broker, writes `rent-a-car-pim-from-bus.json`                                                                                                                                                             |
-| `smoke-m9-m3.ts`                | **Offline smoke test** - M3/M9 EDG propagation without an MQTT broker (known `markInvoicePaid` discrepancy, see above)                                                                                                                                           |
-| `pim-subscriber.ts`             | **Bus utility** - subscribes to `model.pim.created`, writes `rent-a-car-pim-from-bus.json`                                                                                                                                                                       |
-| `rent-a-car-pim-from-bus.json`  | _Generated_ by `test-transform.ts` or `pim-subscriber` - not versioned (.gitignore)                                                                                                                                                                              |
-| `rent-a-car-pim-full.json`      | **Input** - complete pimUML fixture for `test-sql-agent.ts` (enums, data types, AssociationClass, generalisation, associations, orthogonal FSMs)                                                                                                                 |
-| `test-sql-agent.ts`             | **Offline test** - `pim-to-sql-agent`, one case per S-rule + end-to-end run, writes `../ output/rent-a-car.sql`, additionally checks `thesis-notes/EVAL/{demo,merode}-pim-output.json` for duplicate columns and writes `../output/rent-a-car-{demo,merode}.sql` |
-| `test-mendix-status.ts`         | **Offline test** - `resolveStatusTarget()` from `pim-to-mendix-agent` (B15 target state; self-transitions leave the status unchanged), inline fixture + `thesis-notes/EVAL/merode-pim-output.json`                                                               |
-| `test-mendix-workflows.ts`      | **Offline test** - `planRegionWorkflows()` from `pim-to-mendix-agent` (B11/B12, one workflow per DEMO region), against `thesis-notes/EVAL/demo-pim-output.json`                                                                                                  |
-| `dump-mendix-domain.ts`         | **Readback test** - reads the target state from the Mendix app via the Platform SDK (read-only, no commit), writes to `thesis-notes/EVAL/Eval_new/<name>.mendix.json`                                                                                            |
-| `check-mendix-against-input.ts` | **Cross-check** - compares the retrieved Mendix model against the DEMO/MERODE input model, checking entities, attribute types, enum literals, association direction, generalisation, status enums and behaviour artefacts                                        |
-| `../output/*.sql`               | _Generated_ by `test-sql-agent.ts` or `pim-to-sql-agent` in production - not version-controlled (.gitignore)                                                                                                                                                     |
+| File                            | Description                                                                                                                                                                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rent-a-car-demo.json`          | **Input** - valid DEMO Fact Model (Rent-A-Car use case)                                                                                                                                                                                                         |
+| `rent-a-car-merode.json`        | **Input** - valid MERODE Domain Model (Rent-A-Car use case)                                                                                                                                                                                                     |
+| `rent-a-car-case-demo.json`     | **Input** - scenario-based DEMO Fact Model based on Bzowski's Rent-A-Car Fact Model (second analysis unit, no rule coverage)                                                                                                                                    |
+| `rent-a-car-case-merode.json`   | **Input** - MERODE counterpart to the scenario-based DEMO model                                                                                                                                                                                                 |
+| `test-transform.ts`             | **Offline smoke test** - Subset A3/A5/A12 without MQTT broker, writes `rent-a-car-pim-from-bus.json`                                                                                                                                                            |
+| `smoke-m9-m3.ts`                | **Offline smoke test** - M3/M9 EDG propagation without an MQTT broker (known `markInvoicePaid` discrepancy, see above)                                                                                                                                          |
+| `pim-subscriber.ts`             | **Bus utility** - subscribes to `model.pim.created`, writes `rent-a-car-pim-from-bus.json`. By default, it only listens on `demo-to-pim-agent`; to use MERODE, start it with `FROM_AGENT=merode-to-pim-agent`                                                   |
+| `rent-a-car-pim-from-bus.json`  | _Generated_ by `test-transform.ts` or `pim-subscriber` - not versioned (.gitignore)                                                                                                                                                                             |
+| `rent-a-car-pim-full.json`      | **Input** - complete pimUML fixture for `test-sql-agent.ts` (enums, data types, AssociationClass, generalisation, associations, orthogonal FSMs)                                                                                                                |
+| `test-sql-agent.ts`             | **Offline test** - `pim-to-sql-agent`, one case per S-rule + end-to-end run, writes `../output/rent-a-car.sql`, additionally checks `thesis-notes/EVAL/{demo,merode}-pim-output.json` for duplicate columns and writes `../output/rent-a-car-{demo,merode}.sql` |
+| `test-mendix-status.ts`         | **Offline test** - `resolveStatusTarget()` from `pim-to-mendix-agent` (B15 target state; self-transitions leave the status unchanged), inline fixture + `thesis-notes/EVAL/merode-pim-output.json`                                                              |
+| `test-mendix-workflows.ts`      | **Offline test** - `planRegionWorkflows()` from `pim-to-mendix-agent` (B11/B12, one workflow per DEMO region), against `thesis-notes/EVAL/demo-pim-output.json`                                                                                                 |
+| `dump-mendix-domain.ts`         | **Readback test** - reads the target state from the Mendix app via the Platform SDK (read-only, no commit), writes to `thesis-notes/EVAL/Eval_new/<name>.mendix.json`                                                                                           |
+| `check-mendix-against-input.ts` | **Cross-check** - compares the retrieved Mendix model against the DEMO/MERODE input model, checking entities, attribute types, enum literals, association direction, generalisation, status enums and behaviour artefacts                                       |
+| `../output/*.sql`               | _Generated_ by `test-sql-agent.ts` or `pim-to-sql-agent` in production - not version-controlled (.gitignore)                                                                                                                                                    |
 
 ---
 
@@ -83,8 +83,8 @@ result of the last run. For all four units of analysis, therefore, trigger and r
 for each model:
 
 ```bash
-# 1. Trigger the pipeline (runs on the Pi, writes to the Mendix app)
-curl -X POST https://mda.tlolab.com/api/model \
+# 1. Trigger the pipeline (writes to the Mendix app)
+curl -X POST http://localhost:3001/api/model \
   -H "Content-Type: application/json" \
   -H "X-Input-Format: demo" \
   -d @mda-agents/tests/rent-a-car-demo.json
@@ -203,15 +203,15 @@ mapped faithfully in terms of content, but with changes to their form: the aggre
 enum violates `pimuml-schema.json`. The complete list of deviations, with justifications,
 can be found in `thesis-notes/EVAL/FRAMEWORK.md`, section 4.2.
 
-Test commands against the live pipeline:
+Test commands against the running pipeline:
 
 ```bash
-curl -X POST https://mda.tlolab.com/api/model \
+curl -X POST http://localhost:3001/api/model \
   -H "Content-Type: application/json" \
   -H "X-Input-Format: demo" \
   -d @mda-agents/tests/rent-a-car-case-demo.json
 
-curl -X POST https://mda.tlolab.com/api/model \
+curl -X POST http://localhost:3001/api/model \
   -H "Content-Type: application/json" \
   -H "X-Input-Format: merode" \
   -d @mda-agents/tests/rent-a-car-case-merode.json

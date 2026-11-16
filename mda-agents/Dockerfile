@@ -17,9 +17,13 @@ RUN npx tsc
 
 # Agents load schemas and test data via fs.readFileSync at runtime.
 # After tsc, __dirname resolves to /app/dist - copy assets there too.
+# The chmod guards against restrictive file modes on the build host (an exFAT
+# mount reports 700), which COPY would otherwise carry into the runtime image
+# where the unprivileged node user could not read them.
 RUN cp schemas/*.json dist/schemas/ && \
     mkdir -p dist/tests && \
-    cp tests/*.json dist/tests/
+    cp tests/*.json dist/tests/ && \
+    chmod -R a+rX dist
 
 # Stage 2: lean runtime image (no devDependencies, no TypeScript toolchain)
 FROM node:18-alpine
