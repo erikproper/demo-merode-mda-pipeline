@@ -15,9 +15,8 @@ MERODE Domain Model (CIM) -- merode-to-pim-agent.ts (Rules M1-M9) --+--> pimUML 
 ```
 
 All agents communicate via the **BIG Modelling Bus** (MQTT, Eclipse Mosquitto 2).
-Details on the mapping rules: `thesis-notes/MAPPING_NOTES.md` (DEMO->pimUML and pimUML->Mendix),
-`thesis-notes/MerodeMappingRules.md` (MERODE->pimUML) and `thesis-notes/SqlMappingRules.md`
-(pimUML->SQL). This README deliberately does not include its own copy of the rule tables in order to
+Details on the mapping rules (DEMO->pimUML, MERODE->pimUML, pimUML->Mendix and pimUML->SQL) are
+in the master's thesis (see the README in the root of this repository). This README deliberately does not include its own copy of the rule tables in order to
 avoid documentation drift.
 
 ---
@@ -72,7 +71,7 @@ and all agents as services.
 > actual `transform()` functions from `demo-to-pim-agent.ts`/`merode-to-pim-agent.ts`). They
 > are suitable as a quick smoke test without a broker, but are **not** a substitute for an
 > end-to-end run via the bus (Option B below) or against the live pipeline. Details in
-> `tests/README.md` and `thesis-notes/LIMITATIONS.md`.
+> `tests/README.md` and in the master's thesis.
 
 ---
 
@@ -224,5 +223,5 @@ MQTT_BROKER=my-server.example.com MQTT_USER=user MQTT_PASSWORD=pw \
 
 The complete, currently valid rule tables (A1-A12 for DEMO, M1-M9 for MERODE,
 B1-B16 for Mendix, S1-S12 for PostgreSQL) are **not** duplicated here to avoid documentation drift,
-but are maintained centrally in `thesis-notes/MAPPING_NOTES.md`
-(see also `thesis-notes/MerodeMappingRules.md` for the MERODE-specific derivation).
+but are documented in the master's thesis (see the README in the root of this repository),
+including the MERODE-specific derivation.

@@ -24,12 +24,15 @@ The Platform Independent Model is pimUML, a subset of UML comprising classes, as
 
 Each transformation is defined by a formal set of rules:
 
-| Rule set | Transformation                | Number | Documented in                        |
-| -------- | ----------------------------- | ------ | ------------------------------------ |
-| A1-A12   | DEMO Fact Model to pimUML     | 12     | `thesis-notes/MAPPING_NOTES.md`      |
-| M1-M9    | MERODE Domain Model to pimUML | 9      | `thesis-notes/MerodeMappingRules.md` |
-| B1-B16   | pimUML to Mendix              | 16     | `thesis-notes/MAPPING_NOTES.md`      |
-| S1-S12   | pimUML to PostgreSQL DDL      | 12     | `thesis-notes/SqlMappingRules.md`    |
+| Rule set | Transformation                | Number |
+| -------- | ----------------------------- | ------ |
+| A1-A12   | DEMO Fact Model to pimUML     | 12     |
+| M1-M9    | MERODE Domain Model to pimUML | 9      |
+| B1-B16   | pimUML to Mendix              | 16     |
+| S1-S12   | pimUML to PostgreSQL DDL      | 12     |
+
+All rule sets are documented in the master's thesis: T. Lövvelt, *An Agent-Based Architecture for Model-Driven Transformations from Heterogeneous Enterprise Models to Low-Code*, Master's thesis, TU Wien, 2026.
+The paper (see Section 1) gives the rules for DEMO, Mendix and PostgreSQL in its mapping tables; its numbering of the Mendix and PostgreSQL rules differs from the numbering used here (e.g. rules S1-S10 here are rules C1-C10 in the paper).
 
 Each agent writes a trace entry to its output for every rule that is applied. This means that every element generated can be traced back to a source element and the rule responsible for it. Source elements that are deliberately not mapped are marked as `NotMapped` rather than being silently discarded.
 
@@ -53,8 +56,7 @@ Two topics form the backbone of the pipeline:
 - `model.cim.raw` - the incoming source model
 - `model.pim.created` - the generated pimUML
 
-Detailed description, including a deployment diagram:
-`thesis-notes/ARCHITECTURE.md`.
+A detailed description, including a deployment diagram, is given in the master's thesis (see Section 2).
 
 ## 4. Quick Start
 
@@ -62,7 +64,7 @@ Detailed description, including a deployment diagram:
 
 In the paper, the pipeline runs as a Docker Compose deployment on a Raspberry Pi. This instance is deliberately not accessible publicly and is not shared with third parties. The repository therefore does not contain any hostnames, IP addresses or login details.
 
-Instead, the entire pipeline can be reproduced locally using Docker Compose. The broker, `api-server` and all agents then run on your own computer; an external server is not required. The only exception is the `pim-to-mendix-agent`: it requires its own Mendix app and its own credentials (see Section 5). Without Mendix, the SQL output can be reproduced in full and compared with the raw data in `thesis-notes/EVAL/Eval_new/`.
+Instead, the entire pipeline can be reproduced locally using Docker Compose. The broker, `api-server` and all agents then run on your own computer; an external server is not required. The only exception is the `pim-to-mendix-agent`: it requires its own Mendix app and its own credentials (see Section 5). Without Mendix, the SQL output can be reproduced in full.
 
 Note: When running locally, in addition to the `api-server` (port 3001), the broker ports 1883 and 9001 are also open on the host. The broker accepts anonymous connections. The stack should therefore only be run on a trusted network.
 
@@ -120,26 +122,11 @@ A Personal Access Token with the scope `mx:modelrepository:repo:write` and the A
 
 ## 6. Evaluation
 
-The evaluation is located in `thesis-notes/EVAL/`. The key file is `thesis-notes/EVAL/FRAMEWORK.md`: here, each individual rule is tested against four test units and documented for each statement.
+The evaluation is reported in the master's thesis (see Section 2): each individual rule is tested against four test units and documented for each statement.
 
-The four test units consist of two car-hire models per language: one model that ensures rule coverage and a second, scenario-based model that was developed independently and is therefore not optimized for rule coverage.
+The four test units consist of two car-hire models per language, in `mda-agents/tests/`: one model that ensures rule coverage (`rent-a-car-*.json`) and a second, scenario-based model that was developed independently and is therefore not optimized for rule coverage (`rent-a-car-case-*.json`).
 
-The `thesis-notes/EVAL/Eval_new/` directory contains the raw data from a complete end-to-end run, with three files for each test unit:
-
-| File            | Content                                            |
-| --------------- | -------------------------------------------------- |
-| `*-pim.json`    | the generated pimUML, read from the Retained Topic |
-| `*.mendix.json` | dump of the generated Mendix model                 |
-| `*_pim_uml.sql` | the generated PostgreSQL DDL                       |
-
-Further documents:
-
-| File                                     | Content                              |
-| ---------------------------------------- | ------------------------------------ |
-| `thesis-notes/REQUIREMENTS.md`           | Requirements and quality criteria    |
-| `thesis-notes/DESIGN_DECISIONS.md`       | Design decisions with justifications |
-| `thesis-notes/LIMITATIONS.md`            | Known limitations of the prototype   |
-| `thesis-notes/EXTENSIBILITY_EVIDENCE.md` | Evidence of extensibility            |
+The thesis also describes the requirements and quality criteria, the design decisions with their justifications, the known limitations of the prototype, and the evidence of its extensibility.
 
 ## 7. Repository Structure
 
@@ -148,8 +135,6 @@ mda-agents/                 Prototype: agents, API server, bus client
   schemas/                  JSON schemas for DEMO, MERODE and pimUML
   tests/                    Input models and verification scripts
   output/                   Generated DDL (not versioned)
-thesis-notes/               Rule sets, architecture, design decisions
-  EVAL/                     Evaluation including raw data from the run
 docker-compose.yml          Deployment of all agents
 ```
 
@@ -161,6 +146,6 @@ The verification scripts in `mda-agents/tests/` check the generated artefacts ag
 
 This repository is licensed under the MIT License, see `LICENSE`.
 
-The pimUML metamodel and the mapping specifications for the DEMO path build upon the work of Bzowski. The contribution of this repository is the extension to MERODE, the agent-based pipeline architecture and the SQL path. The precise scope is documented in `thesis-notes/DESIGN_DECISIONS.md`.
+The pimUML metamodel and the mapping specifications for the DEMO path build upon the work of Bzowski. The contribution of this repository is the extension to MERODE, the agent-based pipeline architecture and the SQL path. The precise scope is documented in the master's thesis (see Section 2).
 
 DEMO (Design and Engineering Methodology for Organizations) and MERODE (Model-driven, Existence-dependency Relation, Object-oriented DEvelopment) are established enterprise modelling methods. This repository implements transformations for both, but is not an official artefact of the respective methods.
