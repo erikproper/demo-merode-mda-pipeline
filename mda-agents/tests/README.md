@@ -26,10 +26,11 @@ This limitation has deliberately not been rectified, as both scripts are intende
 | `pim-subscriber.ts`             | **Bus utility** - subscribes to `model.pim.created`, writes `rent-a-car-pim-from-bus.json`. By default, it only listens on `demo-to-pim-agent`; to use MERODE, start it with `FROM_AGENT=merode-to-pim-agent`                                                   |
 | `rent-a-car-pim-from-bus.json`  | _Generated_ by `test-transform.ts` or `pim-subscriber` - not versioned (.gitignore)                                                                                                                                                                             |
 | `rent-a-car-pim-full.json`      | **Input** - complete pimUML fixture for `test-sql-agent.ts` (enums, data types, AssociationClass, generalisation, associations, orthogonal FSMs)                                                                                                                |
-| `test-sql-agent.ts`             | **Offline test** - `pim-to-sql-agent`, one case per S-rule + end-to-end run, writes `../output/rent-a-car.sql`, additionally checks `thesis-notes/EVAL/{demo,merode}-pim-output.json` for duplicate columns and writes `../output/rent-a-car-{demo,merode}.sql` |
-| `test-mendix-status.ts`         | **Offline test** - `resolveStatusTarget()` from `pim-to-mendix-agent` (B15 target state; self-transitions leave the status unchanged), inline fixture + `thesis-notes/EVAL/merode-pim-output.json`                                                              |
-| `test-mendix-workflows.ts`      | **Offline test** - `planRegionWorkflows()` from `pim-to-mendix-agent` (B11/B12, one workflow per DEMO region), against `thesis-notes/EVAL/demo-pim-output.json`                                                                                                 |
-| `dump-mendix-domain.ts`         | **Readback test** - reads the target state from the Mendix app via the Platform SDK (read-only, no commit), writes to `thesis-notes/EVAL/Eval_new/<name>.mendix.json`                                                                                           |
+| `fixtures/{demo,merode}-pim-output.json` | **Input** - pimUML generated from `rent-a-car-demo.json` and `rent-a-car-merode.json`, used by `test-sql-agent.ts`, `test-mendix-status.ts`, and `test-mendix-workflows.ts` |
+| `test-sql-agent.ts`             | **Offline test** - `pim-to-sql-agent`, one case per S-rule + end-to-end run, writes `../output/rent-a-car.sql`, additionally checks `fixtures/{demo,merode}-pim-output.json` for duplicate columns and writes `../output/rent-a-car-{demo,merode}.sql` |
+| `test-mendix-status.ts`         | **Offline test** - `resolveStatusTarget()` from `pim-to-mendix-agent` (B15 target state; self-transitions leave the status unchanged), inline fixture + `fixtures/merode-pim-output.json`                                                                              |
+| `test-mendix-workflows.ts`      | **Offline test** - `planRegionWorkflows()` from `pim-to-mendix-agent` (B11/B12, one workflow per DEMO region), against `fixtures/demo-pim-output.json`                                                                                                                 |
+| `dump-mendix-domain.ts`         | **Readback test** - reads the target state from the Mendix app via the Platform SDK (read-only, no commit), writes to `../output/<name>.mendix.json` (not versioned)                                                                                              |
 | `check-mendix-against-input.ts` | **Cross-check** - compares the retrieved Mendix model against the DEMO/MERODE input model, checking entities, attribute types, enum literals, association direction, generalisation, status enums and behaviour artefacts                                       |
 | `../output/*.sql`               | _Generated_ by `test-sql-agent.ts` or `pim-to-sql-agent` in production - not version-controlled (.gitignore)                                                                                                                                                    |
 
@@ -73,7 +74,7 @@ would therefore not run in every environment (e.g. CI without Docker).
 
 ## dump-mendix-domain.ts - independent cross-check of the Mendix result
 
-The artefact counts in `thesis-notes/EVAL/FRAMEWORK.md`, section 8.1, are taken from the log of the
+The artefact counts in the evaluation of the master's thesis are taken from the log of the
 `pim-to-mendix-agent` itself - in other words, the agent reports what it believes it has generated. This
 script retrieves the target state from the Team Server via the Platform SDK independently of this
 and makes it machine-verifiable. It does not write anything to the app and does not commit anything.
@@ -145,7 +146,7 @@ regression test. Justified omissions (`NOTMAPPED`) do not count as discrepancies
 ## rent-a-car-demo.json / rent-a-car-merode.json - current coverage
 
 Both fixtures have been specifically designed so that every A-rule (DEMO) or M-rule (MERODE)
-is triggered at least once (see `thesis-notes/EVAL/FRAMEWORK.md` for the complete
+is triggered at least once (see the evaluation in the master's thesis for the complete
 verification, checked against the actual Transform output). Status: current fixture content.
 
 **rent-a-car-demo.json**
@@ -201,7 +202,7 @@ mapped faithfully in terms of content, but with changes to their form: the aggre
 `{CAR GROUP} * {YEAR}` becomes the entity type `YearlyCarGroup`, the attributed value type
 `{YEAR}` becomes the entity type `Year`, and `{CAR GROUP}` is assigned literals because an empty
 enum violates `pimuml-schema.json`. The complete list of deviations, with justifications,
-can be found in `thesis-notes/EVAL/FRAMEWORK.md`, section 4.2.
+can be found in the evaluation of the master's thesis.
 
 Test commands against the running pipeline:
 

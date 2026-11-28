@@ -22,6 +22,8 @@ dist/
 mda-agents/tests/rent-a-car-pim.json
 mda-agents/tests/rent-a-car-pim-from-bus.json
 mda-agents/output/*.sql
+# Mendix dumps (dump-mendix-domain.ts); they contain the Mendix app ID
+mda-agents/output/*.mendix.json
 
 # -- Thesis working material (local only, not part of the artefact) ------------
 thesis-context/Literatur/

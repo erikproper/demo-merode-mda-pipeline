@@ -1,7 +1,7 @@
 // pim-to-mendix-agent
 // Listens on the bus for pimUML models and writes them into a Mendix app via the Platform SDK.
 //
-// Rule IDs B1-B16 follow the prototype numbering in thesis-notes/MAPPING_NOTES.md (Section 5).
+// Rule IDs B1-B16 follow the prototype numbering of the master's thesis (see the root README).
 // Where a rule bundles several rules of Bzowski's Table 11.1 (B1-B24), those are named as "Bzowski Bn".
 
 import { IModel, domainmodels, enumerations, microflows, workflows, datatypes, pages, navigation, menus, texts } from "mendixmodelsdk";

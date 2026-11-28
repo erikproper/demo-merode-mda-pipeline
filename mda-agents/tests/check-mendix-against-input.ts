@@ -369,7 +369,7 @@ function main(): void {
   const inputFile = path.resolve(__dirname, `${base}.json`);
   const dumpFile  = process.argv[3]
     ? path.resolve(process.cwd(), process.argv[3])
-    : path.resolve(__dirname, `../../thesis-notes/EVAL/Eval_new/${base}.mendix.json`);
+    : path.resolve(__dirname, `../output/${base}.mendix.json`);
 
   for (const f of [inputFile, dumpFile]) {
     if (!fs.existsSync(f)) { console.error(`File not found: ${f}`); process.exit(2); }

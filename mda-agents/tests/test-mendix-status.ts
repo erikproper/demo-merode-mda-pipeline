@@ -36,7 +36,7 @@ expect("self-transition extendRental",        resolveStatusTarget(region, "exten
 expect("propagated self-transitions",         resolveStatusTarget(region, "addRentalLine"), undefined);
 
 // Regression against the MERODE PIM produced by the live pipeline
-const pimPath = path.join(__dirname, "..", "..", "thesis-notes", "EVAL", "merode-pim-output.json");
+const pimPath = path.join(__dirname, "fixtures", "merode-pim-output.json");
 const raw     = JSON.parse(fs.readFileSync(pimPath, "utf-8"));
 const pim: PimModel = raw.payload ?? raw;
 const rental  = pim.stateMachines?.find(sm => sm.name === "SM_Rental");

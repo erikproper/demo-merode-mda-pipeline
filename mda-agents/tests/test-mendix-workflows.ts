@@ -14,7 +14,7 @@ function fail(msg: string): never {
   process.exit(1);
 }
 
-const pimPath = path.join(__dirname, "..", "..", "thesis-notes", "EVAL", "demo-pim-output.json");
+const pimPath = path.join(__dirname, "fixtures", "demo-pim-output.json");
 const pim: PimModel = JSON.parse(fs.readFileSync(pimPath, "utf-8"));
 const rental = pim.stateMachines?.find(sm => sm.name === "SM_Rental") ?? fail("SM_Rental not found in demo-pim-output.json");
 

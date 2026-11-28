@@ -401,10 +401,10 @@ console.log(`End-to-end: wrote ${fullDdl.split("\n").length} lines to output/ren
 console.log("END-TO-END OK");
 
 // Real pipeline outputs: the PIMs published by demo-to-pim-agent and merode-to-pim-agent
-// (thesis-notes/EVAL) must yield DDL without duplicate column names in any table.
+// (tests/fixtures) must yield DDL without duplicate column names in any table.
 // Also writes output/rent-a-car-demo.sql and output/rent-a-car-merode.sql for the Postgres proof.
 for (const lang of ["demo", "merode"]) {
-  const pim: PimModel = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "thesis-notes", "EVAL", `${lang}-pim-output.json`), "utf-8"));
+  const pim: PimModel = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", `${lang}-pim-output.json`), "utf-8"));
   const ddl = pimToSql(pim);
   for (const block of ddl.split("CREATE TABLE ").slice(1)) {
     const table = block.slice(0, block.indexOf(" "));

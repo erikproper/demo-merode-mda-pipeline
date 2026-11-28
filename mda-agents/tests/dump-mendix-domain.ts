@@ -2,7 +2,7 @@
 // Read-only counter-check to pim-to-mendix-agent: opens the same Mendix app via the
 // Platform SDK and serializes the module's current state to JSON.
 //
-// Purpose: the artefact counts in thesis-notes/EVAL/FRAMEWORK.md have so far been taken
+// Purpose: the artefact counts in the evaluation of the master's thesis have so far been taken
 // from the log of the generating agent itself. This script reads the target state back
 // from the Team Server independently and thereby makes it machine-verifiable.
 //
@@ -22,7 +22,7 @@ const mendixConfig = {
   branch:     process.env.MENDIX_BRANCH      ?? "main",
 };
 
-const OUT_DIR = path.resolve(__dirname, "../../thesis-notes/EVAL/Eval_new");
+const OUT_DIR = path.resolve(__dirname, "../output");
 
 const args = process.argv.slice(2);
 const deep = args.includes("--deep");
